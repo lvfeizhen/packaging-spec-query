@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>录入包装仕样书</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="/">
+                <i class="bi bi-box-seam me-2"></i>包装仕样书查询系统
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavUpload">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNavUpload">
+                <div class="navbar-nav ms-auto">
+                    <a class="nav-link" href="/"><i class="bi bi-search me-1"></i>查询</a>
+                    <a class="nav-link active" href="/upload"><i class="bi bi-cloud-upload me-1"></i>录入</a>
+                    <a class="nav-link" href="/admin"><i class="bi bi-gear me-1"></i>管理</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container py-4">
+        <div class="d-flex align-items-center gap-3 mb-4">
+            <div class="stat-icon blue"><i class="bi bi-cloud-upload"></i></div>
+            <div>
+                <h4 class="mb-0">录入包装仕样书</h4>
+                <small class="text-muted">上传仕样书图片，OCR 自动识别编号、型号和客户信息</small>
+            </div>
+        </div>
+
+        <!-- 步骤指示器 -->
+        <div class="steps-indicator mb-4">
+            <div class="step active" id="step1Indicator">
+                <div class="step-number">1</div>
+                <div class="step-label">选择图片</div>
+            </div>
+            <div class="step-connector" id="connector1"></div>
+            <div class="step" id="step2Indicator">
+                <div class="step-number">2</div>
+                <div class="step-label">识别结果</div>
+            </div>
+            <div class="step-connector" id="connector2"></div>
+            <div class="step" id="step3Indicator">
+                <div class="step-number">3</div>
+                <div class="step-label">保存完成</div>
+            </div>
+        </div>
+
+        <!-- Step 1 -->
+        <div id="step1Content">
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <div class="upload-zone" id="uploadZone">
+                        <div class="upload-icon"><i class="bi bi-cloud-arrow-up"></i></div>
+                        <h5 class="fw-bold">拖拽图片到此处或点击选择</h5>
+                        <p class="text-muted small mb-3">支持 JPG/PNG/BMP/TIFF/WEBP 图片，以及 Word (.docx/.docm) 文档</p>
+                        <input type="file" id="fileInput" multiple accept="image/*,.docx,.docm,.doc" hidden>
+                        <button type="button" class="btn btn-primary" onclick="document.getElementById('fileInput').click()">
+                            <i class="bi bi-folder2-open me-1"></i>选择图片
+                        </button>
+                    </div>
+
+                    <div id="previewArea" class="mt-4 d-none">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h6 class="mb-0 fw-bold"><i class="bi bi-images me-1"></i>已选择 <span id="fileCount">0</span> 张图片</h6>
+                            <div>
+                                <button class="btn btn-outline-secondary btn-sm me-2" onclick="clearAllFiles()">
+                                    <i class="bi bi-x-circle me-1"></i>清空
+                                </button>
+                                <button class="btn btn-primary" id="startOcrBtn" onclick="startOCR()">
+                                    <i class="bi bi-cpu me-1"></i>开始识别
+                                </button>
+                            </div>
+                        </div>
+                        <div class="row g-2" id="previewGrid"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 2 -->
+        <div id="step2Content" class="d-none">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-table me-2"></i>识别结果编辑</h5>
+                    <div>
+                        <span class="text-muted small me-3" id="ocrProgress"></span>
+                        <button class="btn btn-success" id="saveAllBtn" onclick="saveAllRecords()">
+                            <i class="bi bi-check2-all me-1"></i>全部保存
+                        </button>
+                    </div>
+                </div>
+                <div class="progress rounded-0" id="ocrProgressBar" style="height:4px;display:none">
+                    <div class="progress-bar progress-bar-striped progress-bar-animated" id="ocrProgressFill" style="width:0%"></div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0" id="resultTable">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width:90px">缩略图</th>
+                                    <th style="min-width:140px">仕样书编号</th>
+                                    <th style="min-width:140px">型号</th>
+                                    <th style="min-width:140px">客户名称</th>
+                                    <th style="width:60px"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="resultTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 3 -->
+        <div id="step3Content" class="d-none">
+            <div class="card shadow-sm border-0">
+                <div class="card-body text-center py-5">
+                    <div style="width:80px;height:80px;border-radius:50%;background:#ecfdf5;display:inline-flex;align-items:center;justify-content:center;margin-bottom:1rem">
+                        <i class="bi bi-check2-circle" style="font-size:2.5rem;color:#10b981"></i>
+                    </div>
+                    <h4 class="fw-bold">录入完成！</h4>
+                    <p class="text-muted">已成功保存 <strong id="savedCount" class="text-success fs-5">0</strong> 条记录</p>
+                    <div class="mt-3">
+                        <a href="/upload" class="btn btn-outline-primary me-2">
+                            <i class="bi bi-plus-circle me-1"></i>继续录入
+                        </a>
+                        <a href="/" class="btn btn-primary">
+                            <i class="bi bi-search me-1"></i>去查询
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <button id="scrollTopBtn" class="btn rounded-circle shadow position-fixed"
+            style="bottom:24px;right:24px;position:fixed"
+            aria-label="回到顶部" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+        <i class="bi bi-arrow-up"></i>
+    </button>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        window.addEventListener('scroll', () => {
+            document.querySelector('.navbar').classList.toggle('scrolled', window.scrollY > 10);
+            const btn = document.getElementById('scrollTopBtn');
+            btn.style.display = window.scrollY > 400 ? 'flex' : 'none';
+        });
+
+        let pendingFiles = [], ocrResults = [];
+
+        // ==================== 拖拽上传 ====================
+        const uploadZone = document.getElementById('uploadZone');
+        const fileInput = document.getElementById('fileInput');
+
+        uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+        uploadZone.addEventListener('dragleave', () => { uploadZone.classList.remove('dragover'); });
+        uploadZone.addEventListener('drop', (e) => { e.preventDefault(); uploadZone.classList.remove('dragover'); handleFiles(e.dataTransfer.files); });
+        fileInput.addEventListener('change', (e) => { handleFiles(e.target.files); });
+
+        function handleFiles(fileList) {
+            const validFiles = Array.from(fileList).filter(f => {
+                const ext = f.name.split('.').pop().toLowerCase();
+                return ['jpg','jpeg','png','bmp','tiff','tif','gif','webp','docx','docm','doc'].includes(ext);
+            });
+            if (validFiles.length === 0) { showToast('没有支持的文件格式', 'warning'); return; }
+            pendingFiles = [...pendingFiles, ...validFiles];
+            renderPreview();
+        }
+
+        function renderPreview() {
+            const previewArea = document.getElementById('previewArea');
+            const previewGrid = document.getElementById('previewGrid');
+            if (pendingFiles.length === 0) { previewArea.classList.add('d-none'); return; }
+            previewArea.classList.remove('d-none');
+            document.getElementById('fileCount').textContent = pendingFiles.length;
+            previewGrid.innerHTML = pendingFiles.map((file, idx) => {
+                const url = URL.createObjectURL(file);
+                return `<div class="col-lg-2 col-md-3 col-4">
+                    <div class="position-relative preview-card">
+                        <img src="${url}" class="img-thumbnail w-100" alt="${file.name}" style="height:120px;object-fit:cover">
+                        <button class="btn btn-danger btn-sm position-absolute top-0 end-0 m-1 rounded-circle" onclick="removeFile(${idx})" title="移除"><i class="bi bi-x"></i></button>
+                        <div class="small text-truncate mt-1 px-1 text-muted" title="${file.name}">${file.name}</div>
+                    </div></div>`;
+            }).join('');
+        }
+
+        function removeFile(idx) { pendingFiles.splice(idx, 1); renderPreview(); }
+        function clearAllFiles() { pendingFiles = []; renderPreview(); fileInput.value = ''; }
+
+        // ==================== OCR ====================
+        async function startOCR() {
+            if (pendingFiles.length === 0) { showToast('请先选择图片', 'warning'); return; }
+            switchStep(2);
+            ocrResults = [];
+            pendingFiles.forEach(file => { ocrResults.push({ file, status: 'pending', data: null, imageUrl: URL.createObjectURL(file) }); });
+            renderResultRows();
+            document.getElementById('ocrProgressBar').style.display = 'block';
+            let completed = 0;
+
+            for (let i = 0; i < pendingFiles.length; i++) {
+                ocrResults[i].status = 'processing';
+                renderResultRows();
+                document.getElementById('ocrProgress').textContent = `识别中 ${completed + 1}/${pendingFiles.length}...`;
+                try {
+                    const fd = new FormData(); fd.append('file', pendingFiles[i]);
+                    const resp = await fetch('/api/upload', { method: 'POST', body: fd });
+                    const result = await resp.json();
+                    ocrResults[i].status = result.success ? 'done' : 'error';
+                    if (result.success) ocrResults[i].data = result.data;
+                    else ocrResults[i].error = result.error || '识别失败';
+                } catch (err) {
+                    ocrResults[i].status = 'error'; ocrResults[i].error = '网络错误';
+                }
+                completed++;
+                document.getElementById('ocrProgressFill').style.width = Math.round((completed / pendingFiles.length) * 100) + '%';
+                renderResultRows();
+            }
+            document.getElementById('ocrProgress').textContent = `完成 ${completed}/${pendingFiles.length}`;
+            document.getElementById('saveAllBtn').disabled = false;
+        }
+
+        function renderResultRows() {
+            const tbody = document.getElementById('resultTableBody');
+            let rows = [];
+            ocrResults.forEach((r, imgIdx) => {
+                const records = (r.data && r.data.records) ? r.data.records : [];
+                const imgSrc = r.data ? '/' + r.data.image_path : r.imageUrl;
+                const filename = r.data ? r.data.original_filename : '';
+
+                if (r.status === 'pending') {
+                    rows.push(`<tr><td><img src="${r.imageUrl}" class="rounded" style="width:60px;height:60px;object-fit:cover"></td><td colspan="3" class="text-muted">等待识别...</td><td></td></tr>`);
+                    return;
+                }
+                if (r.status === 'processing') {
+                    rows.push(`<tr><td><img src="${r.imageUrl}" class="rounded" style="width:60px;height:60px;object-fit:cover"></td><td colspan="3" class="text-primary"><span class="spinner-border spinner-border-sm me-1"></span>识别中...</td><td></td></tr>`);
+                    return;
+                }
+                if (r.status === 'error') {
+                    rows.push(`<tr class="table-danger"><td><img src="${r.imageUrl}" class="rounded" style="width:60px;height:60px;object-fit:cover"></td><td colspan="3" class="text-danger small">${r.error}</td><td><button class="btn btn-sm btn-outline-danger" onclick="retryOCR(${imgIdx})" title="重试"><i class="bi bi-arrow-repeat"></i></button></td></tr>`);
+                    return;
+                }
+                if (records.length === 0) {
+                    rows.push(`<tr><td><img src="${imgSrc}" class="rounded shadow-sm" style="width:60px;height:60px;object-fit:cover;cursor:pointer" onclick="showViewer('/${r.data.image_path||''}')"><div class="small text-muted">${filename}</div></td><td colspan="3" class="text-muted">未识别到记录</td><td><button class="btn btn-sm btn-outline-secondary" onclick="viewRawText(${imgIdx})" title="查看原文"><i class="bi bi-eye"></i></button></td></tr>`);
+                    return;
+                }
+                records.forEach((rec, recIdx) => {
+                    const isFirst = recIdx === 0;
+                    let row = '<tr>';
+                    if (isFirst) {
+                        row += `<td rowspan="${records.length}" class="align-middle"><img src="${imgSrc}" class="rounded shadow-sm" style="width:60px;height:60px;object-fit:cover;cursor:pointer" onclick="showViewer('/${r.data.image_path||''}')"><div class="small text-muted">${filename}</div></td>`;
+                    }
+                    row += `<td><input class="form-control form-control-sm" value="${escAttr(rec.spec_number||'')}" data-img="${imgIdx}" data-rec="${recIdx}" data-field="spec_number" placeholder="如 S-33BS1315"></td>
+                        <td><input class="form-control form-control-sm" value="${escAttr(rec.model||'')}" data-img="${imgIdx}" data-rec="${recIdx}" data-field="model" placeholder="如 HDF6H82K"></td>
+                        <td><input class="form-control form-control-sm" value="${escAttr(rec.customer_name||'')}" data-img="${imgIdx}" data-rec="${recIdx}" data-field="customer_name" placeholder="客户名称"></td>
+                        <td>${isFirst ? `<button class="btn btn-sm btn-outline-secondary" onclick="viewRawText(${imgIdx})" title="原始文本"><i class="bi bi-eye"></i></button>` : ''}</td></tr>`;
+                    rows.push(row);
+                });
+            });
+            tbody.innerHTML = rows.join('');
+            tbody.querySelectorAll('input').forEach(input => {
+                input.addEventListener('input', (e) => {
+                    const { img, rec, field } = e.target.dataset;
+                    const r = ocrResults[parseInt(img)];
+                    if (r && r.data && r.data.records) r.data.records[parseInt(rec)][field] = e.target.value;
+                });
+            });
+        }
+
+        function retryOCR(idx) {
+            ocrResults[idx].status = 'processing'; renderResultRows();
+            const fd = new FormData(); fd.append('file', pendingFiles[idx]);
+            fetch('/api/upload', { method: 'POST', body: fd }).then(r => r.json()).then(result => {
+                ocrResults[idx].status = result.success ? 'done' : 'error';
+                if (result.success) ocrResults[idx].data = result.data;
+                else ocrResults[idx].error = result.error || '识别失败';
+                renderResultRows();
+            }).catch(() => { ocrResults[idx].status = 'error'; ocrResults[idx].error = '网络错误'; renderResultRows(); });
+        }
+
+        function viewRawText(idx) {
+            const text = ocrResults[idx]?.data?.all_text || '无识别文本';
+            const m = document.createElement('div');
+            m.innerHTML = `<div class="modal fade" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header"><h6 class="modal-title fw-bold">OCR 原始识别文本</h6><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><pre>${escHtml(text)}</pre></div><div class="modal-footer"><button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">关闭</button></div></div></div></div>`;
+            document.body.appendChild(m.firstElementChild);
+            const modal = new bootstrap.Modal(document.body.lastElementChild);
+            modal.show();
+            document.body.lastElementChild.addEventListener('hidden.bs.modal', function() { this.remove(); });
+        }
+
+        async function saveAllRecords() {
+            const doneResults = ocrResults.filter(r => r.status === 'done' && r.data);
+            if (doneResults.length === 0) { showToast('没有可保存的结果', 'warning'); return; }
+            const saveBtn = document.getElementById('saveAllBtn');
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>保存中...';
+
+            let records = [];
+            doneResults.forEach(r => {
+                const recs = r.data.records || [];
+                if (recs.length === 0) {
+                    records.push({ image_path: r.data.image_path, original_filename: r.data.original_filename, spec_number: r.data.spec_number||'', model: r.data.model||'', customer_name: r.data.customer_name||'' });
+                } else {
+                    recs.forEach(rec => { records.push({ image_path: r.data.image_path, original_filename: r.data.original_filename, spec_number: rec.spec_number||'', model: rec.model||'', customer_name: rec.customer_name||'' }); });
+                }
+            });
+            try {
+                const resp = await fetch('/api/batch-save', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({records}) });
+                const result = await resp.json();
+                if (result.success) { switchStep(3); document.getElementById('savedCount').textContent = result.saved_count; }
+                else showToast(result.error || '保存失败', 'danger');
+            } catch (err) { showToast('网络错误', 'danger'); }
+            finally { saveBtn.disabled = false; saveBtn.innerHTML = '<i class="bi bi-check2-all me-1"></i>全部保存'; }
+        }
+
+        function switchStep(step) {
+            document.getElementById('step1Content').classList.toggle('d-none', step !== 1);
+            document.getElementById('step2Content').classList.toggle('d-none', step !== 2);
+            document.getElementById('step3Content').classList.toggle('d-none', step !== 3);
+            ['step1Indicator','step2Indicator','step3Indicator'].forEach((id, i) => {
+                const el = document.getElementById(id);
+                el.classList.remove('active','completed');
+                if (i+1 < step) el.classList.add('completed');
+                if (i+1 === step) el.classList.add('active');
+            });
+            ['connector1','connector2'].forEach((id, i) => { document.getElementById(id).classList.toggle('completed', i+1 < step); });
+        }
+
+        function showViewer(src) {
+            const m = document.createElement('div');
+            m.innerHTML = `<div class="modal fade" tabindex="-1"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h6 class="modal-title">图片预览</h6><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body text-center p-3" style="background:#0f172a"><img src="${src}" class="img-fluid rounded" style="max-height:80vh"></div></div></div></div>`;
+            document.body.appendChild(m.firstElementChild);
+            const modal = new bootstrap.Modal(document.body.lastElementChild);
+            modal.show();
+            document.body.lastElementChild.addEventListener('hidden.bs.modal', function() { this.remove(); });
+        }
+
+        function escHtml(text) { const d = document.createElement('div'); d.textContent = text; return d.innerHTML; }
+        function escAttr(text) { return (text||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+        function showToast(msg, type) {
+            let c = document.getElementById('toastContainer');
+            if (!c) { c = document.createElement('div'); c.id = 'toastContainer'; c.className = 'toast-container position-fixed bottom-0 end-0 p-3'; document.body.appendChild(c); }
+            const t = document.createElement('div');
+            t.className = `toast align-items-center text-bg-${type} border-0`;
+            t.innerHTML = `<div class="d-flex"><div class="toast-body fw-semibold">${msg}</div><button class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div>`;
+            c.appendChild(t);
+            const bs = new bootstrap.Toast(t, {delay:3000}); bs.show();
+            t.addEventListener('hidden.bs.toast', () => t.remove());
+        }
+    </script>
+</body>
+</html>

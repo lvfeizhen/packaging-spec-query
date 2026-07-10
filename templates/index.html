@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>包装仕样书查询系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="/">
+                <i class="bi bi-box-seam me-2"></i>包装仕样书查询系统
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <div class="navbar-nav ms-auto">
+                    <a class="nav-link active" href="/"><i class="bi bi-search me-1"></i>查询</a>
+                    <a class="nav-link" href="/upload"><i class="bi bi-cloud-upload me-1"></i>录入</a>
+                    <a class="nav-link" href="/admin"><i class="bi bi-gear me-1"></i>管理</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container py-4">
+        <!-- Hero -->
+        <div class="hero-section mb-4">
+            <div class="row align-items-center">
+                <div class="col-lg-7">
+                    <span class="hero-badge mb-2"><i class="bi bi-database-check"></i> 仕样书数字化管理</span>
+                    <h2 class="mt-2 mb-2">快速查找包装仕样书</h2>
+                    <p class="mb-0">输入型号或客户名称，即时检索对应的包装规格、客户信息与仕样书图片</p>
+                </div>
+                <div class="col-lg-5 d-none d-lg-block text-end">
+                    <i class="bi bi-search" style="font-size:6rem;opacity:0.15;color:#fff"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 切换 -->
+        <ul class="nav nav-tabs mb-4 border-0" id="queryTabs">
+            <li class="nav-item">
+                <button class="nav-link active" data-tab="single"><i class="bi bi-search me-1"></i>单条查询</button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" data-tab="batch"><i class="bi bi-file-earmark-spreadsheet me-1"></i>批量查询</button>
+            </li>
+        </ul>
+
+        <!-- ========== 单条查询 ========== -->
+        <div id="singleTab">
+            <div class="card search-card shadow-sm border-0 mb-4">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="stat-icon blue"><i class="bi bi-funnel"></i></div>
+                        <div>
+                            <h5 class="card-title mb-0">查询包装仕样书</h5>
+                            <small class="text-muted">输入任意条件进行模糊搜索，支持型号、客户名称、仕样书编号组合查询</small>
+                        </div>
+                    </div>
+                    <form id="searchForm" class="row g-3" onsubmit="handleSearch(event)">
+                        <div class="col-md-4">
+                            <label class="form-label"><i class="bi bi-tag me-1"></i>型号</label>
+                            <input type="text" class="form-control form-control-lg" id="modelInput"
+                                   placeholder="如 HDF6H82K" autofocus>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label"><i class="bi bi-building me-1"></i>客户名称</label>
+                            <input type="text" class="form-control form-control-lg" id="customerInput"
+                                   placeholder="如 顿汉布什">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label"><i class="bi bi-file-earmark-text me-1"></i>编号</label>
+                            <input type="text" class="form-control form-control-lg" id="specInput"
+                                   placeholder="如 S-33BS1315">
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary btn-lg w-100" id="searchBtn">
+                                <i class="bi bi-search me-1"></i>查询
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- 结果区 -->
+            <div id="resultArea" class="d-none">
+                <div id="resultStatus" class="mb-3"></div>
+                <div class="row g-3" id="resultList"></div>
+            </div>
+
+            <!-- 空状态 -->
+            <div id="emptyState" class="empty-state text-center">
+                <div class="empty-state-icon"><i class="bi bi-inbox"></i></div>
+                <h5 class="fw-bold text-muted">输入条件开始查询</h5>
+                <p class="text-muted small">支持型号、客户名称、仕样书编号模糊搜索，也可组合查询</p>
+            </div>
+        </div>
+
+        <!-- ========== 批量查询 ========== -->
+        <div id="batchTab" style="display:none">
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <div class="card shadow-sm border-0 h-100">
+                        <div class="card-body text-center py-4">
+                            <div class="stat-icon green mx-auto mb-3"><i class="bi bi-download"></i></div>
+                            <h6 class="fw-bold">下载导入模版</h6>
+                            <p class="text-muted small">下载 Excel 模版，按要求填写型号和客户名称</p>
+                            <a href="/api/export-template" class="btn btn-outline-primary">
+                                <i class="bi bi-download me-1"></i>下载模版
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-8">
+                    <div class="card shadow-sm border-0 h-100">
+                        <div class="card-body">
+                            <h6 class="fw-bold mb-3"><i class="bi bi-upload me-1"></i>上传 Excel 批量查询</h6>
+                            <div class="batch-upload-zone" id="batchUploadZone">
+                                <div class="text-center py-3">
+                                    <i class="bi bi-file-earmark-excel" style="font-size:2.5rem;color:#10b981"></i>
+                                    <p class="mt-2 mb-1 fw-semibold">拖拽 Excel 到此处，或点击选择</p>
+                                    <small class="text-muted">A列填型号，B列填客户名称。至少填写一列即可</small>
+                                    <br>
+                                    <button class="btn btn-success mt-2" onclick="document.getElementById('batchFileInput').click()">
+                                        <i class="bi bi-folder2-open me-1"></i>选择文件
+                                    </button>
+                                    <input type="file" id="batchFileInput" accept=".xlsx,.xls" hidden onchange="handleBatchFile(this.files)">
+                                </div>
+                            </div>
+                            <div id="batchFileInfo" class="mt-3" style="display:none">
+                                <div class="d-flex align-items-center justify-content-between bg-light rounded-3 p-3">
+                                    <span><i class="bi bi-file-earmark-excel text-success me-2 fs-5"></i><span id="batchFileName" class="fw-semibold"></span></span>
+                                    <button class="btn btn-success" id="batchSearchBtn" onclick="startBatchSearch()">
+                                        <i class="bi bi-search me-1"></i>开始批量查询
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="batchResultArea" style="display:none">
+                <div class="result-summary-bar mb-3">
+                    <i class="bi bi-list-check fs-5 text-primary"></i>
+                    <strong>批量查询结果</strong>
+                    <div class="divider d-none d-md-block"></div>
+                    <span class="text-muted small" id="batchSummary"></span>
+                </div>
+                <div id="batchResultList"></div>
+            </div>
+            <div id="batchProgress" style="display:none" class="text-center py-5">
+                <div class="spinner-border text-primary mb-3" style="width:3rem;height:3rem"></div>
+                <p class="text-muted fw-semibold">正在批量查询，请稍候...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 图片预览模态框 -->
+    <div class="modal fade" id="imageModal" tabindex="-1">
+        <div class="modal-dialog modal-xl modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h6 class="modal-title" id="imageModalTitle">包装仕样书图片</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-center p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <button class="btn btn-outline-secondary btn-sm" id="prevImageBtn"><i class="bi bi-chevron-left"></i> 上一张</button>
+                        <span class="text-muted small" id="imageCounter"></span>
+                        <button class="btn btn-outline-secondary btn-sm" id="nextImageBtn">下一张 <i class="bi bi-chevron-right"></i></button>
+                    </div>
+                    <img id="modalImage" src="" class="img-fluid rounded" style="max-height:72vh" alt="仕样书图片">
+                </div>
+                <div class="modal-footer">
+                    <small class="text-muted me-auto" id="imageInfo"></small>
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">关闭</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <button id="scrollTopBtn" class="btn rounded-circle shadow position-fixed"
+            style="bottom:24px;right:24px;position:fixed"
+            aria-label="回到顶部" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+        <i class="bi bi-arrow-up"></i>
+    </button>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentRecords = [], currentImageIndex = 0;
+
+        // ========== 单条查询 ==========
+        async function handleSearch(e) {
+            e.preventDefault();
+            const model = document.getElementById('modelInput').value.trim();
+            const customer = document.getElementById('customerInput').value.trim();
+            const spec = document.getElementById('specInput').value.trim();
+            if (!model && !customer && !spec) { showToast('请至少输入型号、客户名称或编号', 'warning'); return; }
+
+            const btn = document.getElementById('searchBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>查询中...';
+
+            document.getElementById('emptyState').classList.add('d-none');
+            document.getElementById('resultArea').classList.remove('d-none');
+            document.getElementById('resultStatus').innerHTML = '';
+            document.getElementById('resultList').innerHTML = [1,2,3].map(() => `
+                <div class="col-lg-4 col-md-6"><div class="card border-0">
+                    <div class="skeleton-image"></div>
+                    <div class="card-body p-3">
+                        <div class="skeleton-line" style="width:65%"></div>
+                        <div class="skeleton-line" style="width:40%"></div>
+                        <div class="skeleton-line" style="width:75%"></div>
+                    </div></div></div>`).join('');
+
+            try {
+                const params = new URLSearchParams({ model, customer, spec });
+                const resp = await fetch(`/api/search?${params}`);
+                const data = await resp.json();
+                if (!data.success) { showToast(data.error || '查询失败', 'danger'); document.getElementById('resultArea').classList.add('d-none'); document.getElementById('emptyState').classList.remove('d-none'); return; }
+
+                currentRecords = data.records || [];
+                // 按 image_path 去重
+                const seen = new Set();
+                currentRecords = currentRecords.filter(r => {
+                    if (seen.has(r.image_path)) return false;
+                    seen.add(r.image_path);
+                    return true;
+                });
+
+                const found = currentRecords.length > 0;
+                document.getElementById('resultStatus').innerHTML = found ?
+                    `<div class="alert alert-success d-flex align-items-center">
+                        <i class="bi bi-check-circle-fill fs-5 me-2"></i>
+                        <div><strong>找到匹配的仕样书</strong><span class="ms-2">共 ${currentRecords.length} 张仕样书图片</span></div>
+                    </div>` :
+                    `<div class="alert alert-warning d-flex align-items-center">
+                        <i class="bi bi-exclamation-triangle-fill fs-5 me-2"></i>
+                        <div><strong>未找到匹配记录</strong><span class="ms-2">请尝试更换搜索条件</span></div>
+                    </div>`;
+                renderResults(currentRecords);
+            } catch (err) {
+                showToast('网络错误，请重试', 'danger');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-search me-1"></i>查询';
+            }
+        }
+
+        function renderResults(records) {
+            const listDiv = document.getElementById('resultList');
+            if (!records || records.length === 0) { listDiv.innerHTML = ''; return; }
+            listDiv.innerHTML = records.map((r, idx) => `
+                <div class="col-lg-4 col-md-6">
+                    <div class="card result-card h-100" onclick="openImage(${idx})" role="button">
+                        <div class="card-img-wrapper">
+                            <img src="/${r.image_path}" alt="仕样书"
+                                 onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22300%22 height=%22200%22><rect fill=%22%23f1f5f9%22 width=%22300%22 height=%22200%22/><text fill=%22%2394a3b8%22 x=%22150%22 y=%22100%22 text-anchor=%22middle%22 dy=%22.3em%22 font-size=%2214%22>图片加载失败</text></svg>'">
+                            <div class="card-img-overlay-hint"><i class="bi bi-zoom-in me-1"></i>点击查看大图</div>
+                        </div>
+                        <div class="card-body p-3">
+                            <div class="d-flex flex-wrap gap-1 mb-2">
+                                ${r.spec_number ? `<span class="badge bg-primary">${escHtml(r.spec_number)}</span>` : ''}
+                                ${r.model ? `<span class="badge bg-secondary">${escHtml(r.model)}</span>` : ''}
+                            </div>
+                            ${r.customer_name ? `<div class="small text-muted"><i class="bi bi-building me-1"></i><strong>${escHtml(r.customer_name)}</strong></div>` : ''}
+                        </div>
+                    </div>
+                </div>`).join('');
+        }
+
+        function openImage(index) { currentImageIndex = index; showImageInModal(); new bootstrap.Modal(document.getElementById('imageModal')).show(); }
+        function showImageInModal() {
+            const r = currentRecords[currentImageIndex];
+            if (!r) return;
+            document.getElementById('modalImage').src = '/' + r.image_path;
+            document.getElementById('imageCounter').textContent = `${currentImageIndex+1} / ${currentRecords.length}`;
+            document.getElementById('imageInfo').textContent = `${r.spec_number||'无编号'} | ${r.model||'无型号'} | ${r.customer_name||'无客户'}`;
+            document.getElementById('imageModalTitle').textContent = r.spec_number || '包装仕样书';
+            document.getElementById('prevImageBtn').style.display = '';
+            document.getElementById('nextImageBtn').style.display = '';
+            document.getElementById('prevImageBtn').disabled = currentImageIndex <= 0;
+            document.getElementById('nextImageBtn').disabled = currentImageIndex >= currentRecords.length - 1;
+        }
+        document.getElementById('prevImageBtn').addEventListener('click', () => { if (currentImageIndex > 0) { currentImageIndex--; showImageInModal(); } });
+        document.getElementById('nextImageBtn').addEventListener('click', () => { if (currentImageIndex < currentRecords.length - 1) { currentImageIndex++; showImageInModal(); } });
+        document.addEventListener('keydown', e => {
+            if (!document.getElementById('imageModal').classList.contains('show')) return;
+            if (e.key === 'ArrowLeft' && currentImageIndex > 0) { currentImageIndex--; showImageInModal(); }
+            if (e.key === 'ArrowRight' && currentImageIndex < currentRecords.length - 1) { currentImageIndex++; showImageInModal(); }
+        });
+
+        // ========== 批量查询 ==========
+        let batchFile = null;
+        const bz = document.getElementById('batchUploadZone');
+        bz.addEventListener('dragover', e => { e.preventDefault(); bz.classList.add('dragover'); });
+        bz.addEventListener('dragleave', () => bz.classList.remove('dragover'));
+        bz.addEventListener('drop', e => { e.preventDefault(); bz.classList.remove('dragover'); handleBatchFile(e.dataTransfer.files); });
+
+        function handleBatchFile(files) {
+            if (!files || files.length === 0) return;
+            batchFile = files[0];
+            document.getElementById('batchFileName').textContent = batchFile.name;
+            document.getElementById('batchFileInfo').style.display = 'block';
+            document.getElementById('batchResultArea').style.display = 'none';
+        }
+
+        async function startBatchSearch() {
+            if (!batchFile) { showToast('请先选择 Excel 文件', 'warning'); return; }
+            document.getElementById('batchProgress').style.display = 'block';
+            document.getElementById('batchResultArea').style.display = 'none';
+            document.getElementById('batchSearchBtn').disabled = true;
+
+            const fd = new FormData();
+            fd.append('file', batchFile);
+            try {
+                const resp = await fetch('/api/batch-search', { method: 'POST', body: fd });
+                const data = await resp.json();
+                document.getElementById('batchProgress').style.display = 'none';
+                if (!data.success) { showToast(data.error || '查询失败', 'danger'); return; }
+                document.getElementById('batchResultArea').style.display = 'block';
+                document.getElementById('batchSummary').textContent = `${data.total_keywords} 个关键词，${data.matched_count} 个匹配`;
+                renderBatchResults(data.results);
+            } catch (err) {
+                document.getElementById('batchProgress').style.display = 'none';
+                showToast('网络错误', 'danger');
+            } finally {
+                document.getElementById('batchSearchBtn').disabled = false;
+            }
+        }
+
+        function renderBatchResults(results) {
+            const div = document.getElementById('batchResultList');
+            div.innerHTML = results.map(r => {
+                const borderColor = r.found ? 'var(--color-success)' : 'var(--color-danger)';
+                const icon = r.found ? 'bi-check-circle-fill text-success' : 'bi-x-circle-fill text-danger';
+                let html = `<div class="card shadow-sm border-0 mb-3" style="border-left:3px solid ${borderColor}">
+                    <div class="card-body py-2 px-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span><i class="bi ${icon} me-2"></i><strong>${escHtml(r.keyword)}</strong></span>
+                            <span class="text-muted small">${r.found ? `找到 ${r.record_count||r.count} 条` : '未找到'}</span>
+                        </div>`;
+                if (r.found && r.records && r.records.length > 0) {
+                    html += `<div class="row g-2 mt-2">`;
+                    r.records.forEach(rec => {
+                        html += `<div class="col-lg-3 col-md-4 col-6">
+                            <div class="card result-card h-100" onclick="showImageModal('/${rec.image_path||''}')" role="button">
+                                <div class="card-img-wrapper" style="height:110px">
+                                    <img src="/${rec.image_path||''}" alt="仕样书"
+                                         onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22110%22><rect fill=%22%23f1f5f9%22 width=%22200%22 height=%22110%22/><text fill=%22%2394a3b8%22 x=%22100%22 y=%2255%22 text-anchor=%22middle%22 font-size=%2212%22>无图片</text></svg>'">
+                                </div>
+                                <div class="card-body p-2">
+                                    <span class="badge bg-primary" style="font-size:0.65rem">${escHtml(rec.spec_number||'-')}</span>
+                                    <span class="badge bg-secondary ms-1" style="font-size:0.65rem">${escHtml(rec.model||'-')}</span>
+                                    ${rec.customer_name ? `<div class="small text-muted mt-1" style="font-size:0.7rem">${escHtml(rec.customer_name)}</div>` : ''}
+                                </div>
+                            </div></div>`;
+                    });
+                    html += `</div>`;
+                }
+                html += `</div></div>`;
+                return html;
+            }).join('');
+        }
+
+        function showImageModal(src) {
+            document.getElementById('modalImage').src = src;
+            document.getElementById('imageModalTitle').textContent = '包装仕样书图片';
+            document.getElementById('imageCounter').textContent = '';
+            document.getElementById('imageInfo').textContent = '';
+            document.getElementById('prevImageBtn').style.display = 'none';
+            document.getElementById('nextImageBtn').style.display = 'none';
+            new bootstrap.Modal(document.getElementById('imageModal')).show();
+        }
+
+        // ========== Tab 切换 ==========
+        document.querySelectorAll('#queryTabs .nav-link').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('#queryTabs .nav-link').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                const tab = btn.dataset.tab;
+                document.getElementById('singleTab').style.display = tab === 'single' ? 'block' : 'none';
+                document.getElementById('batchTab').style.display = tab === 'batch' ? 'block' : 'none';
+            });
+        });
+
+        // ========== 全局 ==========
+        window.addEventListener('scroll', () => {
+            document.querySelector('.navbar').classList.toggle('scrolled', window.scrollY > 10);
+            const btn = document.getElementById('scrollTopBtn');
+            if (btn) { btn.style.display = window.scrollY > 400 ? 'flex' : 'none'; }
+        });
+
+        let touchStartX = 0;
+        document.addEventListener('DOMContentLoaded', () => {
+            const mi = document.getElementById('modalImage');
+            if (mi) {
+                mi.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; });
+                mi.addEventListener('touchend', e => {
+                    const d = touchStartX - e.changedTouches[0].clientX;
+                    if (Math.abs(d) > 50 && currentRecords.length > 1) {
+                        if (d > 0 && currentImageIndex < currentRecords.length - 1) currentImageIndex++;
+                        else if (d < 0 && currentImageIndex > 0) currentImageIndex--;
+                        showImageInModal();
+                    }
+                });
+            }
+        });
+
+        function escHtml(text) { const div = document.createElement('div'); div.textContent = text; return div.innerHTML; }
+        function showToast(msg, type) {
+            let c = document.getElementById('toastContainer');
+            if (!c) { c = document.createElement('div'); c.id = 'toastContainer'; c.className = 'toast-container position-fixed bottom-0 end-0 p-3'; document.body.appendChild(c); }
+            const t = document.createElement('div');
+            t.className = `toast align-items-center text-bg-${type} border-0`;
+            t.innerHTML = `<div class="d-flex"><div class="toast-body fw-semibold">${msg}</div><button class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div>`;
+            c.appendChild(t);
+            const bs = new bootstrap.Toast(t, {delay: 3000}); bs.show();
+            t.addEventListener('hidden.bs.toast', () => t.remove());
+        }
+    </script>
+</body>
+</html>

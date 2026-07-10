@@ -1,0 +1,39 @@
+# 上传文件
+uploads/
+*.jpg
+*.jpeg
+*.png
+*.bmp
+*.gif
+*.webp
+*.tiff
+*.tif
+
+# 数据库
+*.db
+*.db-journal
+*.db-wal
+
+# 配置文件（含百度OCR密钥）
+config.json
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# 临时文件
+debug_*.txt
+screenshot_*.txt
+
+# OS
+.DS_Store
+Thumbs.db
